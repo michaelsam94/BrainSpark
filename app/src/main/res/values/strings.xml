@@ -19,4 +19,12 @@
     <string name="focus_hub_subtitle">Pick a 3-minute neural sprint or a 45-second quick reset.</string>
     <string name="insights_title">Longevity &amp; Focus</string>
     <string name="sign_out_label">Sign Out</string>
+    <string name="account_section_title">Account</string>
+    <string name="privacy_policy_label">Privacy policy</string>
+    <string name="delete_account_label">Delete account</string>
+    <string name="delete_account_title">Delete your account?</string>
+    <string name="delete_account_body">This permanently deletes your BrainSpark profile, habits, logs, and focus sessions, then removes your Google sign-in. This cannot be undone.</string>
+    <string name="delete_account_confirm">Delete account</string>
+    <string name="delete_account_cancel">Cancel</string>
+    <string name="privacy_policy_url" translatable="false">https://michaelsam94.github.io/brainspark-privacy/privacy-policy.html</string>
 </resources>

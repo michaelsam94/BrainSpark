@@ -9,11 +9,11 @@ plugins {
 }
 
 android {
-  namespace = "com.example"
+  namespace = "com.michaelsam94.brainspark"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.brainspark.k9m4px"
+    applicationId = "com.michaelsam94.brainspark"
     minSdk = 24
     targetSdk = 36
     versionCode = 1

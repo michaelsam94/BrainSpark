@@ -18,3 +18,9 @@ local.properties
 debug.keystore
 .android-preview/
 *-debug.log
+
+# Play upload key — never commit
+*.jks
+*.keystore
+upload-key.properties
+keystore.properties

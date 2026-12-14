@@ -1,0 +1,65 @@
+{
+  "summary": {
+    "ERROR": 1,
+    "WARN": 3,
+    "INFO": 4
+  },
+  "facts": {
+    "app_module": "build.gradle.kts",
+    "applicationId": null,
+    "namespace": null,
+    "versionCode": null,
+    "versionName": null,
+    "minSdk": null,
+    "targetSdk": null,
+    "compileSdk": null,
+    "minify_release": "unset",
+    "agp": "9.1.1",
+    "permissions": [],
+    "foreground_service_types": [],
+    "detected_sdks": [
+      "Firebase Auth",
+      "Firebase Firestore/Database",
+      "Google Sign-In / Credential Manager"
+    ],
+    "native_code": false
+  },
+  "findings": [
+    {
+      "severity": "ERROR",
+      "message": "Release build has no release signingConfig (or uses debug). Configure an upload key via keystore.properties/env vars.",
+      "file": "build.gradle.kts"
+    },
+    {
+      "severity": "WARN",
+      "message": "Could not resolve targetSdk (None); verify it is >= 36.",
+      "file": "build.gradle.kts"
+    },
+    {
+      "severity": "WARN",
+      "message": "R8 minification disabled for release; enable isMinifyEnabled + isShrinkResources and upload mapping.txt (deobfuscation).",
+      "file": "build.gradle.kts"
+    },
+    {
+      "severity": "WARN",
+      "message": "No 'privacy' reference found in Kotlin sources \u2014 add an in-app link to the privacy policy (Settings/About)."
+    },
+    {
+      "severity": "INFO",
+      "message": "allowBackup=true \u2014 make sure no tokens/secrets are backed up (use dataExtractionRules).",
+      "file": "app/src/main/AndroidManifest.xml"
+    },
+    {
+      "severity": "INFO",
+      "message": "Third-party SDKs detected \u2014 reflect them in the privacy policy and Data safety form: Firebase Auth, Firebase Firestore/Database, Google Sign-In / Credential Manager"
+    },
+    {
+      "severity": "INFO",
+      "message": "'keystore.properties' not in .gitignore."
+    },
+    {
+      "severity": "INFO",
+      "message": "'*.jks' not in .gitignore."
+    }
+  ]
+}
