@@ -1,0 +1,208 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.dailyFocusGoalMinutes is int && data.dailyFocusGoalMinutes >= 1 && data.dailyFocusGoalMinutes <= 60 &&
+             data.totalSessions is int && data.totalSessions >= 0 && data.totalSessions <= 1000000 &&
+             data.bestMemoryScore is int && data.bestMemoryScore >= 0 && data.bestMemoryScore <= 1000000 &&
+             data.bestReactionMs is int && data.bestReactionMs >= 0 && data.bestReactionMs <= 10000 &&
+             data.bestDualScore is int && data.bestDualScore >= 0 && data.bestDualScore <= 1000000 &&
+             data.currentFocusStreak is int && data.currentFocusStreak >= 0 && data.currentFocusStreak <= 36500 &&
+             (!('lastFocusDate' in data) || isValidDateKey(data.lastFocusDate)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMicroHabit(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 40 &&
+             data.metricType in ['STEPS', 'HYDRATION', 'FASTING', 'SUPPLEMENTS', 'FOCUS', 'CUSTOM'] &&
+             data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 16 &&
+             data.dailyTarget is int && data.dailyTarget >= 1 && data.dailyTarget <= 100000 &&
+             data.stepAmount is int && data.stepAmount >= 1 && data.stepAmount <= 50000 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 36500 &&
+             (!('lastCompletedDate' in data) || isValidDateKey(data.lastCompletedDate)) &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 50 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHabitLog(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             isValidId(data.habitId) &&
+             isValidDateKey(data.dateKey) &&
+             data.progressValue is int && data.progressValue >= 0 && data.progressValue <= 200000 &&
+             data.targetValue is int && data.targetValue >= 1 && data.targetValue <= 100000 &&
+             data.completed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFocusSession(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.gameType in ['MEMORY_GRID', 'REACTION_SPEED', 'DUAL_ATTENTION'] &&
+             data.score is int && data.score >= 0 && data.score <= 100000 &&
+             data.accuracyPercent is int && data.accuracyPercent >= 0 && data.accuracyPercent <= 100 &&
+             data.durationSeconds is int && data.durationSeconds >= 1 && data.durationSeconds <= 1800 &&
+             data.avgReactionMs is int && data.avgReactionMs >= 0 && data.avgReactionMs <= 10000 &&
+             data.maxLevel is int && data.maxLevel >= 0 && data.maxLevel <= 100 &&
+             isValidDateKey(data.dateKey) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'dailyFocusGoalMinutes',
+                         'totalSessions', 'bestMemoryScore', 'bestReactionMs',
+                         'bestDualScore', 'currentFocusStreak', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'dailyFocusGoalMinutes',
+                         'totalSessions', 'bestMemoryScore', 'bestReactionMs',
+                         'bestDualScore', 'currentFocusStreak', 'lastFocusDate',
+                         'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'dailyFocusGoalMinutes',
+                         'totalSessions', 'bestMemoryScore', 'bestReactionMs',
+                         'bestDualScore', 'currentFocusStreak', 'lastFocusDate',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /habits/{habitId} {
+        allow get: if isOwner(userId) && isValidId(habitId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(habitId) &&
+                         isValidMicroHabit(incoming()) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'metricType', 'unit', 'dailyTarget',
+                           'stepAmount', 'currentStreak', 'sortOrder', 'active',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'metricType', 'unit', 'dailyTarget',
+                           'stepAmount', 'currentStreak', 'lastCompletedDate',
+                           'sortOrder', 'active', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(habitId) &&
+                         isValidMicroHabit(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'metricType', 'unit', 'dailyTarget',
+                           'stepAmount', 'currentStreak', 'lastCompletedDate',
+                           'sortOrder', 'active', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(habitId);
+      }
+
+      match /habitLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidHabitLog(incoming()) &&
+                         incoming().keys().hasAll([
+                           'userId', 'habitId', 'dateKey', 'progressValue',
+                           'targetValue', 'completed', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'habitId', 'dateKey', 'progressValue',
+                           'targetValue', 'completed', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidHabitLog(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().habitId == existing().habitId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'progressValue', 'targetValue', 'completed', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /focusSessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidFocusSession(incoming()) &&
+                         incoming().keys().hasAll([
+                           'userId', 'gameType', 'score', 'accuracyPercent',
+                           'durationSeconds', 'avgReactionMs', 'maxLevel',
+                           'dateKey', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'gameType', 'score', 'accuracyPercent',
+                           'durationSeconds', 'avgReactionMs', 'maxLevel',
+                           'dateKey', 'createdAt'
+                         ]);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+    }
+  }
+}

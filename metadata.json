@@ -1,0 +1,6 @@
+{
+  "name": "BrainSpark: 3-Min Focus Games",
+  "description": "Minimalist micro-habit streak tracker paired with 3-minute cognitive focus games for working memory, reaction speed, and dual-attention.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

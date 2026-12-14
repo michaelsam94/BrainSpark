@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User focus preferences and lifetime BrainSpark streak metrics",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated user UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "dailyFocusGoalMinutes": { "type": "integer", "description": "Target daily focus minutes" },
+        "totalSessions": { "type": "integer", "description": "Total completed focus sessions" },
+        "bestMemoryScore": { "type": "integer", "description": "Highest Echo Grid working memory score" },
+        "bestReactionMs": { "type": "integer", "description": "Fastest average reaction time in ms (0 if unset)" },
+        "bestDualScore": { "type": "integer", "description": "Highest Dual Pulse dual-attention score" },
+        "currentFocusStreak": { "type": "integer", "description": "Consecutive days completing a focus workout" },
+        "lastFocusDate": { "type": "string", "description": "YYYY-MM-DD of most recent focus workout" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "dailyFocusGoalMinutes",
+        "totalSessions",
+        "bestMemoryScore",
+        "bestReactionMs",
+        "bestDualScore",
+        "currentFocusStreak",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MicroHabit": {
+      "title": "MicroHabit",
+      "description": "Minimalist core daily micro-habit metric tracked by the user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user UID" },
+        "title": { "type": "string", "description": "Habit display name" },
+        "metricType": {
+          "type": "string",
+          "enum": ["STEPS", "HYDRATION", "FASTING", "SUPPLEMENTS", "FOCUS", "CUSTOM"],
+          "description": "Category of micro-habit"
+        },
+        "unit": { "type": "string", "description": "Measurement unit (steps, ml, hrs, caps, min)" },
+        "dailyTarget": { "type": "integer", "description": "Target value per day" },
+        "stepAmount": { "type": "integer", "description": "Quick-tap increment amount" },
+        "currentStreak": { "type": "integer", "description": "Consecutive days meeting dailyTarget" },
+        "lastCompletedDate": { "type": "string", "description": "YYYY-MM-DD of last completed day" },
+        "sortOrder": { "type": "integer", "description": "Display order index" },
+        "active": { "type": "boolean", "description": "Whether habit is active in today's stack" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "metricType",
+        "unit",
+        "dailyTarget",
+        "stepAmount",
+        "currentStreak",
+        "sortOrder",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitLog": {
+      "title": "HabitLog",
+      "description": "Daily progress record for a specific micro-habit",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user UID" },
+        "habitId": { "type": "string", "description": "Referenced MicroHabit document ID" },
+        "dateKey": { "type": "string", "description": "YYYY-MM-DD calendar date" },
+        "progressValue": { "type": "integer", "description": "Logged progress toward target" },
+        "targetValue": { "type": "integer", "description": "Target snapshot for that date" },
+        "completed": { "type": "boolean", "description": "True when progressValue >= targetValue" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "habitId",
+        "dateKey",
+        "progressValue",
+        "targetValue",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Completed 3-minute cognitive workout session log",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user UID" },
+        "gameType": {
+          "type": "string",
+          "enum": ["MEMORY_GRID", "REACTION_SPEED", "DUAL_ATTENTION"],
+          "description": "Cognitive exercise type"
+        },
+        "score": { "type": "integer", "description": "Points earned in session" },
+        "accuracyPercent": { "type": "integer", "description": "Accuracy percentage 0-100" },
+        "durationSeconds": { "type": "integer", "description": "Elapsed workout duration in seconds" },
+        "avgReactionMs": { "type": "integer", "description": "Average reaction latency in ms" },
+        "maxLevel": { "type": "integer", "description": "Peak difficulty level reached" },
+        "dateKey": { "type": "string", "description": "YYYY-MM-DD calendar date" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "gameType",
+        "score",
+        "accuracyPercent",
+        "durationSeconds",
+        "avgReactionMs",
+        "maxLevel",
+        "dateKey",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and lifetime cognitive streak metrics"
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/MicroHabit" },
+      "description": "Core daily micro-habits configured by the user"
+    },
+    "/users/{userId}/habitLogs/{logId}": {
+      "schema": { "$ref": "#/entities/HabitLog" },
+      "description": "Daily check-in logs keyed by habitId_dateKey"
+    },
+    "/users/{userId}/focusSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "Completed cognitive focus workout records"
+    }
+  }
+}
